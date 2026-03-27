@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>地缘政治情景模型 — SK海力士 & 三星 存储/HBM 敞口分析</title>
+<link rel="stylesheet" href="css/style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+</head>
+<body>
+<div class="app-container">
+
+  <!-- HEADER -->
+  <div class="app-header">
+    <h1>地缘冲突 × HBM：情景分析</h1>
+    <div class="subtitle">SK海力士 (000660.KS) · 三星电子 (005930.KS) — 机构决策框架 v3</div>
+    <div class="thesis">
+      本模型将地缘政治冲突情景映射至韩国存储/HBM生产商的权益结果。
+      模型将<strong>盈利修正</strong>与<strong>估值倍数修正</strong>分离计算，
+      保持假设透明，避免综合评分。
+      所有输出均为情景条件下的结果——而非预测。
+    </div>
+  </div>
+
+  <!-- SCENARIO SELECTOR -->
+  <div class="scenario-bar" id="scenario-bar">
+    <button class="scenario-btn active" data-scenario="base">基准情景</button>
+    <button class="scenario-btn" data-scenario="risk">风险情景</button>
+    <button class="scenario-btn" data-scenario="severe">极端悲观</button>
+    <button class="scenario-btn" data-scenario="rebound">逆向反弹</button>
+    <button class="scenario-btn" data-scenario="custom">自定义</button>
+    <div class="case-selector">
+      <label>估计值：</label>
+      <button class="case-btn" data-case="low">低</button>
+      <button class="case-btn active" data-case="mid">中</button>
+      <button class="case-btn" data-case="high">高</button>
+    </div>
+  </div>
+
+  <!-- Scenario description -->
+  <div class="scenario-desc" id="scenario-desc"></div>
+
+  <!-- NAVIGATION -->
+  <div class="nav-tabs">
+    <button class="nav-tab active" data-panel="transmission">传导路径图</button>
+    <button class="nav-tab" data-panel="companies">公司敞口</button>
+    <button class="nav-tab" data-panel="equity">盈利 vs 估值倍数</button>
+    <button class="nav-tab" data-panel="comparison">情景对比</button>
+    <button class="nav-tab" data-panel="monitoring">监测仪表盘</button>
+    <button class="nav-tab" data-panel="takeaways">投资含义</button>
+  </div>
+
+  <!-- ==================== PANEL: TRANSMISSION MAP ==================== -->
+  <div class="panel active" id="panel-transmission">
+    <!-- Event assumptions -->
+    <div class="card">
+      <div class="card-header">事件/情景假设 <span class="badge badge-neutral" id="input-badge">模型输入</span></div>
+      <div id="event-tags"></div>
+    </div>
+
+    <!-- Macro intermediate variables -->
+    <div class="card">
+      <div class="card-header">宏观变量 <span class="badge badge-blue">中间变量</span></div>
+      <div class="grid-4" id="macro-metrics"></div>
+    </div>
+
+    <!-- Transmission chains -->
+    <div class="card">
+      <div class="card-header">传导链 <span class="badge badge-neutral">因果路径图</span></div>
+      <div id="transmission-chains"></div>
+      <div class="note-box" style="margin-top:12px;">
+        每条传导链展示从事件→业务驱动因素→财务影响的单一因果路径。
+        模型通过独立加权每条传导链并在公司层面汇总来避免重复计算。
+      </div>
+    </div>
+
+    <!-- HBM-specific -->
+    <div class="card">
+      <div class="card-header">HBM 需求与供给驱动因素 <span class="badge badge-blue">中间变量</span></div>
+      <div class="grid-4" id="hbm-metrics"></div>
+    </div>
+
+    <!-- Conventional memory -->
+    <div class="card">
+      <div class="card-header">传统存储市场 <span class="badge badge-blue">中间变量</span></div>
+      <div class="grid-3" id="conv-metrics"></div>
+    </div>
+  </div>
+
+  <!-- ==================== PANEL: COMPANY EXPOSURE ==================== -->
+  <div class="panel" id="panel-companies">
+    <div class="grid-2" id="company-panels"></div>
+
+    <!-- Exposure comparison table -->
+    <div class="card" style="margin-top:12px;">
+      <div class="card-header">敞口对比 <span class="badge badge-neutral">假设 — 可编辑</span></div>
+      <table class="assumption-table" id="exposure-table">
+        <thead>
+          <tr><th>维度</th><th>SK海力士</th><th>三星</th><th>含义</th></tr>
+        </thead>
+        <tbody id="exposure-tbody"></tbody>
+      </table>
+      <div class="note-box">
+        以上为分析师假设，非模型输出。可调整以测试敏感性。
+        营收占比为近似值，基于2025年初卖方预估。
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PANEL: EARNINGS vs MULTIPLE ==================== -->
+  <div class="panel" id="panel-equity">
+    <div class="grid-2" id="equity-panels"></div>
+
+    <!-- Decomposition chart -->
+    <div class="card" style="margin-top:12px;">
+      <div class="card-header">影响分解：盈利 vs 估值倍数 <span class="badge badge-neutral">模型输出</span></div>
+      <div class="chart-container"><canvas id="decomp-chart"></canvas></div>
+      <div class="note-box">
+        本图分解股价变动的<strong>驱动因素</strong>：是基本面（盈利修正）
+        还是叙事/情绪（估值倍数重估）？这一区分对仓位决策至关重要。
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PANEL: SCENARIO COMPARISON ==================== -->
+  <div class="panel" id="panel-comparison">
+    <div class="card">
+      <div class="card-header">跨情景对比（中值估计）<span class="badge badge-neutral">模型输出</span></div>
+      <table class="assumption-table" id="comparison-table">
+        <thead><tr id="comp-header"></tr></thead>
+        <tbody id="comp-tbody"></tbody>
+      </table>
+    </div>
+    <div class="card" style="margin-top:12px;">
+      <div class="card-header">不对称性分析 <span class="badge badge-neutral">推断</span></div>
+      <div id="asymmetry-analysis"></div>
+    </div>
+  </div>
+
+  <!-- ==================== PANEL: MONITORING DASHBOARD ==================== -->
+  <div class="panel" id="panel-monitoring">
+    <div class="card">
+      <div class="card-header">可观测指标 <span class="badge badge-amber">需手动更新</span></div>
+      <div class="note-box" style="margin-bottom:12px;">
+        以下为投资者应监测的现实指标。所示数值为占位符——
+        请以当前市场数据更新。"模型链接"列显示每个指标对应的模型假设，
+        便于检验您的情景假设是否合理。
+      </div>
+      <div id="monitoring-content"></div>
+    </div>
+  </div>
+
+  <!-- ==================== PANEL: TAKEAWAYS ==================== -->
+  <div class="panel" id="panel-takeaways">
+    <div class="card">
+      <div class="card-header">投资含义 <span class="badge badge-neutral" id="takeaway-scenario-label">—</span></div>
+      <div id="takeaways-content"></div>
+    </div>
+
+    <div class="card" style="margin-top:12px;">
+      <div class="card-header">已知局限 <span class="badge badge-red">使用前请阅读</span></div>
+      <div class="takeaway" style="border-left-color: var(--red);">
+        <div class="takeaway-title">模型系数具有主观性</div>
+        <div class="takeaway-body">所有传导系数（如"油价对晶圆厂成本的影响程度"）均为分析师估计值，非计量经济学参数。其代表方向性判断，非精确校准。</div>
+      </div>
+      <div class="takeaway" style="border-left-color: var(--red);">
+        <div class="takeaway-title">不含时间动态</div>
+        <div class="takeaway-body">本工具为稳态情景工具，不对冲击传导速度、市场反应顺序或均值回归路径建模。实际市场会呈现超调、相位延迟和非线性反应。</div>
+      </div>
+      <div class="takeaway" style="border-left-color: var(--red);">
+        <div class="takeaway-title">交叉效应已简化</div>
+        <div class="takeaway-body">现实中，油价→韩元→利率→资本开支决策→存储需求构成复杂反馈回路。本模型将各路径独立处理，可能存在残余重复计算。</div>
+      </div>
+      <div class="takeaway" style="border-left-color: var(--red);">
+        <div class="takeaway-title">公司财务数据为近似值</div>
+        <div class="takeaway-body">营收结构、利润率和基准EPS为一致预期近似值。三星的集团架构使分部分析精度有限。SK海力士财务数据依赖于未公开披露的HBM ASP假设。</div>
+      </div>
+      <div class="takeaway" style="border-left-color: var(--red);">
+        <div class="takeaway-title">估值倍数修正本质上具有主观性</div>
+        <div class="takeaway-body">估值倍数变化取决于市场情绪、仓位和叙事——这些都难以建模。本模型中的估值倍数修正反映方向性判断，应视为粗略参考。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DISCLAIMER -->
+  <div class="disclaimer">
+    <strong>免责声明：</strong>本工具为分析框架，非投资建议。所有输出均为情景条件下的结果，
+    依赖于主观假设。未经独立验证，请勿用于交易决策。模型版本3.0——基于v2重构，
+    解决了综合评分、重复计算及盈利/估值倍数混淆问题。完整方法论请参阅README。
+    <br><br>
+    <strong>图例：</strong>
+    <span class="badge badge-neutral" style="font-size:10px;">模型输入</span> = 用户选择的假设
+    <span class="badge badge-blue" style="font-size:10px;">中间变量</span> = 推导变量
+    <span class="badge badge-neutral" style="font-size:10px;">模型输出</span> = 计算结果
+    <span class="badge badge-neutral" style="font-size:10px;">推断</span> = 分析性解读
+  </div>
+</div>
+
+<!-- Scripts: order matters (data → model → UI) -->
+<script src="js/scenarios.js"></script>
+<script src="js/companies.js"></script>
+<script src="js/model.js"></script>
+<script src="js/monitoring.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>美伊战争冲击模型 v2 — 含HBM风险层</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;background:#f8f7f4;color:#1a1a1a;padding:20px}
+.wrap{max-width:900px;margin:0 auto}
+h1{font-size:20px;font-weight:600;margin-bottom:4px}
+.sub{font-size:12px;color:#666;margin-bottom:16px}
+.card{background:#fff;border:1px solid #e5e3dc;border-radius:12px;padding:16px 20px;margin-bottom:12px}
+.sec{font-size:11px;font-weight:600;color:#888;letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid #e8e6e0}
+.sr{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.sr label{font-size:12px;color:#666;min-width:150px}
+.sr input[type=range]{flex:1;accent-color:#333}
+.sv{font-size:12px;font-weight:600;min-width:75px;text-align:right}
+.divider{height:1px;background:#e8e6e0;margin:12px 0}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tab{padding:5px 13px;border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid #ddd;background:transparent;color:#666;transition:all .15s}
+.tab.on{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.pnl{display:none}.pnl.show{display:block}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.mc{background:#f5f4f0;border-radius:8px;padding:10px 12px}
+.mc .lb{font-size:11px;color:#888;margin-bottom:3px}
+.mc .vl{font-size:18px;font-weight:600}
+.mc .dl{font-size:11px;margin-top:2px;color:#888}
+.r{color:#a32d2d}.g{color:#2d6b1a}.a{color:#7a4a0a}
+.bdg{display:inline-block;font-size:11px;padding:2px 8px;border-radius:6px;font-weight:600}
+.br{background:#fce8e8;color:#a32d2d}.ba{background:#fae8d0;color:#7a4a0a}.bg{background:#e4f0d8;color:#2d6b1a}.bgr{background:#f0eee8;color:#555}
+.ir{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #f0ede6;font-size:12px}
+.ir:last-child{border-bottom:none}
+.ik{color:#888}
+.co{border:1px solid #e5e3dc;border-radius:12px;padding:14px 18px}
+.con{font-size:15px;font-weight:600}
+.cot{font-size:11px;color:#888;margin-bottom:10px;margin-top:2px}
+.bw{width:100%;background:#f0ede6;border-radius:4px;height:5px;margin-top:8px;overflow:hidden}
+.bi{height:100%;border-radius:4px;transition:width .3s}
+.nt{font-size:11px;color:#888;margin-top:8px;padding:8px 10px;background:#f8f7f3;border-radius:6px;line-height:1.6}
+.alert{background:#fce8e8;border:1px solid #f5a0a0;border-radius:8px;padding:10px 14px;font-size:12px;color:#7a2020;margin-bottom:12px;display:none;line-height:1.6}
+.chain{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid #f0ede6;font-size:11px}
+.chain:last-child{border-bottom:none}
+.cl{color:#888;min-width:120px;font-size:10px}
+.nd{padding:2px 7px;border-radius:5px;font-weight:600;white-space:nowrap;color:#333;font-size:11px}
+.rr{display:flex;justify-content:space-between;align-items:flex-start;padding:8px 0;border-bottom:1px solid #f0ede6;gap:10px}
+.rr:last-child{border-bottom:none}
+.rn{font-size:13px;font-weight:600}
+.rd{font-size:11px;color:#888;margin-top:2px;line-height:1.5}
+.scen{display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid #e8e6e0}
+.sn{font-size:22px;font-weight:700}
+.cw{position:relative;width:100%;height:230px;margin-top:12px}
+.leg{display:flex;gap:14px;font-size:11px;color:#888;margin-bottom:8px;flex-wrap:wrap}
+.leg span{display:flex;align-items:center;gap:4px}
+.dot{width:10px;height:10px;border-radius:2px;display:inline-block}
+@media(max-width:600px){.g4{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>美伊战争冲击模型 v2 — 含HBM风险层</h1>
+<p class="sub">出口管制升级 · AI Capex反转 · Nvidia集中度 · 替代架构渗透</p>
+
+<div class="card">
+  <div class="sec">基础参数</div>
+  <div class="sr"><label>战争烈度</label><input type="range" min="1" max="10" value="5" id="si" step="1"><span class="sv" id="si-v">5/10</span></div>
+  <div class="sr"><label>持续时长（月）</label><input type="range" min="1" max="24" value="6" id="sd" step="1"><span class="sv" id="sd-v">6个月</span></div>
+  <div class="sr"><label>霍尔木兹封锁概率</label><input type="range" min="0" max="100" value="50" id="sh" step="5"><span class="sv" id="sh-v">50%</span></div>
+  <div class="divider"></div>
+  <div class="sec">HBM 风险层（新增）</div>
+  <div class="sr"><label>出口管制升级概率</label><input type="range" min="0" max="100" value="40" id="hx" step="5"><span class="sv" id="hx-v">40%</span></div>
+  <div class="sr"><label>AI Capex收缩幅度</label><input type="range" min="0" max="50" value="15" id="hc" step="5"><span class="sv" id="hc-v">15%</span></div>
+  <div class="sr"><label>替代架构渗透速度</label><input type="range" min="1" max="10" value="3" id="ha" step="1"><span class="sv" id="ha-v">慢(3/10)</span></div>
+  <div class="scen">
+    <span style="font-size:12px;color:#888">综合情景：</span>
+    <span class="sn" id="scen-n">—</span>
+    <span class="bdg" id="scen-b">—</span>
+  </div>
+</div>
+
+<div class="alert" id="hbm-alert">⚠ HBM压舱石失效警告：当前参数下三条HBM风险因子共振，HBM需求从对冲项转为额外下行风险。海力士股价需额外下修 12–20ppt，市场将对"唯一亮点消失"做非线性定价。</div>
+
+<div class="tabs">
+  <button class="tab on" onclick="swt('macro',this)">宏观传导</button>
+  <button class="tab" onclick="swt('hbm',this)">HBM风险</button>
+  <button class="tab" onclick="swt('co',this)">企业冲击</button>
+  <button class="tab" onclick="swt('mkt',this)">内存市场</button>
+  <button class="tab" onclick="swt('chart',this)">图表</button>
+</div>
+
+<div id="pnl-macro" class="pnl show">
+  <div class="card"><div class="sec">关键宏观变量</div><div class="g4" id="macro-g"></div></div>
+  <div class="card"><div class="sec">传导链（v2 含HBM层）</div><div id="chain-b"></div></div>
+</div>
+<div id="pnl-hbm" class="pnl">
+  <div class="card"><div class="sec">HBM需求综合评估</div><div class="g3" id="hbm-mc"></div><div class="nt" id="hbm-nt" style="margin-top:10px"></div></div>
+  <div class="card" style="margin-top:10px"><div class="sec">四条风险链拆解</div><div id="hbm-risks"></div></div>
+  <div class="card" style="margin-top:10px"><div class="sec">海力士 vs 三星：HBM敞口对比</div><div id="hbm-diff"></div></div>
+</div>
+<div id="pnl-co" class="pnl"><div class="g2" id="co-g"></div></div>
+<div id="pnl-mkt" class="pnl">
+  <div class="card"><div class="sec">DRAM市场</div><div class="g3" id="dram-g"></div></div>
+  <div class="card" style="margin-top:10px"><div class="sec">NAND市场</div><div class="g3" id="nand-g"></div></div>
+  <div class="card" style="margin-top:10px"><div class="sec">供应链风险节点</div><div id="supply-b"></div></div>
+</div>
+<div id="pnl-chart" class="pnl">
+  <div class="card">
+    <div class="sec">冲击分解：基础宏观 vs HBM风险叠加</div>
+    <div class="leg"><span><span class="dot" style="background:#378add"></span>宏观基础</span><span><span class="dot" style="background:#e24b4a"></span>HBM叠加</span><span><span class="dot" style="background:#639922"></span>综合净值</span></div>
+    <div class="cw"><canvas id="c1"></canvas></div>
+  </div>
+  <div class="card" style="margin-top:10px">
+    <div class="sec">股价情景路径（战争爆发=100）</div>
+    <div class="leg"><span><span class="dot" style="background:#378add"></span>海力士</span><span><span class="dot" style="background:#639922"></span>三星</span><span><span class="dot" style="background:#e24b4a"></span>海力士·HBM失效</span></div>
+    <div class="cw"><canvas id="c2"></canvas></div>
+  </div>
+</div>
+</div>
+
+<script>
+let C1,C2;
+function swt(t,b){
+  document.querySelectorAll('.pnl').forEach(p=>p.classList.remove('show'));
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  document.getElementById('pnl-'+t).classList.add('show');
+  b.classList.add('on');
+  if(t==='chart')setTimeout(rc,50);
+}
+function f(v,u,d){u=u||'%';d=d===undefined?1:d;return(v>0?'+':'')+v.toFixed(d)+u}
+function cc(v){return v>0?'g':v<-8?'r':'a'}
+function bc(v){return v>0?'bg':v<-8?'br':'ba'}
+function calc(){
+  const i=+document.getElementById('si').value,d=+document.getElementById('sd').value,
+    h=+document.getElementById('sh').value/100,hx=+document.getElementById('hx').value/100,
+    hc=+document.getElementById('hc').value/100,ha=+document.getElementById('ha').value;
+  const oil=75*(1+(i*.1+h*.6)*Math.min(d/6,2)),oilP=(oil-75)/75*100;
+  const krw=1350*(1+i*.015+h*.08),krwP=(krw-1350)/1350*100;
+  const eng=oilP*.06,rec=Math.min(.9,i*.05+h*.3+d/24*.2);
+  const dem=-(rec*15+i*.8),neon=i>=7?300+(i-7)*80:i>=4?80+(i-4)*70:20+i*15;
+  const expCut=hx*(i>=6?.35:i>=4?.2:.1);
+  const capH=-hc*(.6+rec*.4)*100,alt=-(ha/10)*5*(d/12),nvRisk=-(hx*i/10)*8;
+  const hbmNet=5+capH*.3+alt+nvRisk,hbmFail=hbmNet<-5;
+  const hynixHBM=hbmNet*.4-expCut*40,samsungHBM=hbmNet*.15-expCut*15;
+  const hMacro=dem*.55+eng*(-.4)+krwP*.15,hRev=hMacro+hynixHBM*.5;
+  const hMgn=hRev*.6-eng*.8-neon/100*2,hStk=hRev*1.8+hMgn*.8+(hbmFail?-14:0);
+  const sMacro=dem*.35+eng*(-.25)+krwP*.12,sRev=sMacro+samsungHBM*.3;
+  const sMgn=sRev*.45-eng*.5-neon/100*1.2,sStk=sRev*1.4+sMgn*.6+(hbmFail?-5:0);
+  const dramP=dem*.7+eng*.5,nandP=dem*.6+eng*.3;
+  const sv=i+(h*3)+(hx*2)+(hc*20);
+  const [sn,sc,sb]=sv<8?['局部冲突','有限影响','bgr']:sv<16?['区域战争','中等冲击','ba']:sv<24?['全面战争','严重冲击','ba']:['战略决战','系统性风险','br'];
+  return{i,d,h,hx,hc,ha,oil,oilP,krw,krwP,eng,rec,dem,neon,expCut,capH,alt,nvRisk,hbmNet,hbmFail,hynixHBM,samsungHBM,hMacro,hRev,hMgn,hStk,sMacro,sRev,sMgn,sStk,dramP,nandP,sn,sc,sb};
+}
+function update(){
+  const i=+document.getElementById('si').value,d=+document.getElementById('sd').value,ha=+document.getElementById('ha').value;
+  document.getElementById('si-v').textContent=i+'/10';
+  document.getElementById('sd-v').textContent=d+'个月';
+  document.getElementById('sh-v').textContent=document.getElementById('sh').value+'%';
+  document.getElementById('hx-v').textContent=document.getElementById('hx').value+'%';
+  document.getElementById('hc-v').textContent=document.getElementById('hc').value+'%';
+  document.getElementById('ha-v').textContent=(ha<=3?'慢':ha<=6?'中':ha<=8?'快':'极快')+'('+ha+'/10)';
+  const r=calc();
+  document.getElementById('scen-n').textContent=r.sn;
+  const sb=document.getElementById('scen-b');sb.textContent=r.sc;sb.className='bdg '+r.sb;
+  document.getElementById('hbm-alert').style.display=r.hbmFail?'block':'none';
+  document.getElementById('macro-g').innerHTML=`
+    <div class="mc"><div class="lb">国际油价</div><div class="vl">$${r.oil.toFixed(0)}</div><div class="dl ${r.oilP>30?'r':'a'}">${f(r.oilP)} vs $75</div></div>
+    <div class="mc"><div class="lb">韩元汇率</div><div class="vl">${r.krw.toFixed(0)}</div><div class="dl a">${f(r.krwP)} 贬值</div></div>
+    <div class="mc"><div class="lb">能源成本压力</div><div class="vl r">+${r.eng.toFixed(1)}%</div><div class="dl">晶圆厂OPEX</div></div>
+    <div class="mc"><div class="lb">衰退概率</div><div class="vl ${r.rec>.5?'r':'a'}">${(r.rec*100).toFixed(0)}%</div><div class="dl">${r.rec>.6?'高风险':r.rec>.35?'中等':'低风险'}</div></div>
+  `;
+  document.getElementById('chain-b').innerHTML=[
+    {l:'油价→能源成本',ns:[{t:'Fab能源+'+r.eng.toFixed(1)+'%',c:r.eng>8?'#f5b0b0':'#fad4a0'},'→',{t:'毛利率压缩',c:'#eee'}]},
+    {l:'霍尔木兹→稀有气体',ns:[{t:'氖/氪+'+r.neon.toFixed(0)+'%',c:r.neon>200?'#f5b0b0':'#fad4a0'},'→',{t:'光刻成本',c:'#eee'}]},
+    {l:'衰退→需求破坏',ns:[{t:'消费电子'+f(r.dem),c:'#f5b0b0'},'→',{t:'DRAM/NAND下行',c:'#f5b0b0'}]},
+    {l:'出口管制→HBM',ns:[{t:'中国HBM断供'+(r.expCut*100).toFixed(0)+'%',c:r.expCut>.15?'#f5b0b0':'#fad4a0'},'→',{t:'营收缺口',c:'#f5b0b0'}]},
+    {l:'AI Capex→HBM',ns:[{t:'云厂商开支'+f(r.capH),c:r.capH<-10?'#f5b0b0':'#fad4a0'},'→',{t:'订单节奏放缓',c:'#f5b0b0'}]},
+    {l:'替代架构→HBM',ns:[{t:'CXL/存算一体'+f(r.alt),c:r.alt<-3?'#fad4a0':'#e8e5de'},'→',{t:'长期天花板压低',c:'#e8e5de'}]},
+  ].map(ch=>`<div class="chain"><span class="cl">${ch.l}</span>${ch.ns.map(n=>typeof n==='string'?`<span style="color:#bbb;margin:0 2px">${n}</span>`:`<span class="nd" style="background:${n.c}">${n.t}</span>`).join('')}</div>`).join('');
+  document.getElementById('hbm-mc').innerHTML=`
+    <div class="mc"><div class="lb">HBM净需求变化</div><div class="vl ${cc(r.hbmNet)}">${f(r.hbmNet)}</div><div class="dl">${r.hbmFail?'⚠已转为下行':'仍正向贡献'}</div></div>
+    <div class="mc"><div class="lb">海力士HBM冲击</div><div class="vl ${cc(r.hynixHBM)}">${f(r.hynixHBM)}</div><div class="dl">占营收约40%</div></div>
+    <div class="mc"><div class="lb">三星HBM冲击</div><div class="vl ${cc(r.samsungHBM)}">${f(r.samsungHBM)}</div><div class="dl">占营收约15%</div></div>
+  `;
+  document.getElementById('hbm-nt').textContent=r.hbmFail?'⚠ 压舱石失效：出口管制+AI Capex收缩+替代架构三因子共振，HBM从对冲项转为额外下行风险。海力士股价需额外下修12–20ppt，市场将对"唯一亮点消失"做非线性定价。三星HBM敞口小，此时低市占率反成护盾。':'当前参数下HBM仍提供对冲——军事/情报算力需求支撑、AI长约订单韧性。但安全垫收窄，关键监测点：出口管制落地节奏 + Nvidia季报Capex指引。';
+  document.getElementById('hbm-risks').innerHTML=[
+    {n:'出口管制升级',d:'概率'+(r.hx*100).toFixed(0)+'% — 管制细化至HBM零部件；海力士无锡封装厂运营许可面临压力；中国客户约30–40%HBM营收风险',v:(r.expCut*100).toFixed(0)+'% 营收缺口',c:r.expCut>.1?'br':'ba'},
+    {n:'AI资本开支反转',d:'Capex收缩'+r.hc*100+'% — 广告/云收入下滑时数据中心Capex最先被砍；HBM长约6–12M保护但股价提前3–6M定价预期',v:f(r.capH)+' HBM需求',c:r.capH<-15?'br':'ba'},
+    {n:'Nvidia单点集中',d:'海力士HBM收入Nvidia占比>70%；CoWoS封装扰动、Nvidia出口限制均向上传导；美光分食份额战略意图被战时加速',v:f(r.nvRisk)+' 集中度折价',c:r.nvRisk<-4?'br':'ba'},
+    {n:'替代架构渗透',d:'CXL内存池化（英特尔/AMD主推）部分场景替代HBM带宽；HBM供应不稳反给云厂商验证替代方案的动机；Groq/Cerebras存算一体绕开HBM',v:f(r.alt)+' 结构替代',c:r.ha>6?'ba':'bgr'},
+  ].map(x=>`<div class="rr"><div><div class="rn">${x.n}</div><div class="rd">${x.d}</div></div><span class="bdg ${x.c}" style="white-space:nowrap;flex-shrink:0">${x.v}</span></div>`).join('');
+  document.getElementById('hbm-diff').innerHTML=`
+    <div class="ir"><span class="ik">HBM营收占比</span><span>海力士 ~40%&emsp;<span style="color:#888">三星 ~15%</span></span></div>
+    <div class="ir"><span class="ik">Nvidia集中度</span><span>海力士 >70%&emsp;<span style="color:#888">三星 &lt;30%</span></span></div>
+    <div class="ir"><span class="ik">出口管制敏感性</span><span><span class="r">海力士·极高</span>&emsp;<span class="a">三星·中等</span></span></div>
+    <div class="ir"><span class="ik">HBM失效时额外折价</span><span><span class="r">海力士 -12~20ppt</span>&emsp;<span class="a">三星 -4~6ppt</span></span></div>
+    <div class="ir"><span class="ik">HBM失效时的缓冲</span><span style="font-size:11px;color:#888">三星：逻辑/显示/越南工厂；海力士：几乎无缓冲</span></div>
+  `;
+  document.getElementById('co-g').innerHTML=`
+    <div class="co">
+      <div class="con">SK 海力士</div><div class="cot">纯内存 · HBM集中度高 · 无逻辑缓冲</div>
+      <div class="ir"><span class="ik">宏观基础营收</span><span class="${cc(r.hMacro)}" style="font-weight:600">${f(r.hMacro)}</span></div>
+      <div class="ir"><span class="ik">HBM风险叠加</span><span class="${cc(r.hynixHBM)}" style="font-weight:600">${f(r.hynixHBM)}</span></div>
+      <div class="ir"><span class="ik">综合营收变化</span><span class="${cc(r.hRev)}" style="font-weight:600">${f(r.hRev)}</span></div>
+      <div class="ir"><span class="ik">毛利率变化</span><span class="${cc(r.hMgn)}" style="font-weight:600">${f(r.hMgn,'ppt')}</span></div>
+      <div class="ir"><span class="ik">情景股价</span><span class="${cc(r.hStk)}" style="font-weight:700;font-size:16px">${f(r.hStk)}</span></div>
+      <div class="bw"><div class="bi" style="width:${Math.min(100,Math.abs(r.hStk))}%;background:${r.hStk>=0?'#7ab84a':'#d94a4a'}"></div></div>
+      <div class="nt">${r.hbmFail?'⚠ HBM失效：宏观+HBM双重下行叠加，无有效缓冲，额外-12~20ppt非线性折价。':'HBM仍提供部分对冲。关键监测：出口管制落地节奏 + Nvidia季报Capex指引。'}</div>
+    </div>
+    <div class="co">
+      <div class="con">三星电子</div><div class="cot">综合业务 · 逻辑/显示缓冲 · HBM市占率滞后</div>
+      <div class="ir"><span class="ik">宏观基础营收</span><span class="${cc(r.sMacro)}" style="font-weight:600">${f(r.sMacro)}</span></div>
+      <div class="ir"><span class="ik">HBM风险叠加</span><span class="${cc(r.samsungHBM)}" style="font-weight:600">${f(r.samsungHBM)}</span></div>
+      <div class="ir"><span class="ik">综合营收变化</span><span class="${cc(r.sRev)}" style="font-weight:600">${f(r.sRev)}</span></div>
+      <div class="ir"><span class="ik">毛利率变化</span><span class="${cc(r.sMgn)}" style="font-weight:600">${f(r.sMgn,'ppt')}</span></div>
+      <div class="ir"><span class="ik">情景股价</span><span class="${cc(r.sStk)}" style="font-weight:700;font-size:16px">${f(r.sStk)}</span></div>
+      <div class="bw"><div class="bi" style="width:${Math.min(100,Math.abs(r.sStk))}%;background:${r.sStk>=0?'#7ab84a':'#d94a4a'}"></div></div>
+      <div class="nt">${r.hbmFail?'HBM低市占率此时反成护盾；逻辑/显示缓冲有效。但HBM追赶战略被迫搁置，中长期竞争力损耗。':'多元化缓冲有效。HBM份额滞后是结构弱点，但战时非主矛盾。'}</div>
+    </div>
+  `;
+  document.getElementById('dram-g').innerHTML=`
+    <div class="mc"><div class="lb">DRAM均价</div><div class="vl ${cc(r.dramP)}">${f(r.dramP)}</div><div class="dl">需求破坏主导</div></div>
+    <div class="mc"><div class="lb">HBM净需求</div><div class="vl ${cc(r.hbmNet)}">${f(r.hbmNet)}</div><div class="dl">${r.hbmFail?'⚠转为下行':'AI需求支撑'}</div></div>
+    <div class="mc"><div class="lb">DDR5消费需求</div><div class="vl ${cc(r.dem)}">${f(r.dem)}</div><div class="dl">PC/手机压缩</div></div>
+  `;
+  document.getElementById('nand-g').innerHTML=`
+    <div class="mc"><div class="lb">NAND均价</div><div class="vl ${cc(r.nandP)}">${f(r.nandP)}</div><div class="dl">消费电子敏感</div></div>
+    <div class="mc"><div class="lb">企业SSD</div><div class="vl a">中性</div><div class="dl">数据中心韧性</div></div>
+    <div class="mc"><div class="lb">消费级NAND</div><div class="vl ${cc(r.dem)}">${f(r.dem)}</div><div class="dl">手机/PC同步压缩</div></div>
+  `;
+  document.getElementById('supply-b').innerHTML=[
+    {n:'氖气（Neon）',d:'伊朗周边恐慌囤积+保险飙升，2022年乌克兰危机已验证断供路径',v:r.neon>200?'极高':r.neon>100?'高':'中等',c:r.neon>200?'br':'ba'},
+    {n:'HBM出口许可',d:'战时管制颗粒度细化至零部件；海力士无锡封装厂运营许可同步受压',v:(r.expCut*100).toFixed(0)+'% 概率',c:r.expCut>.1?'br':'ba'},
+    {n:'韩国LNG供给',d:'中东LNG占韩国进口~15%，封锁影响晶圆厂电力稳定性',v:r.h>.5?'高':'中等',c:r.h>.5?'ba':'bgr'},
+    {n:'CoWoS封装（台积电）',d:'HBM与CoWoS深度耦合，非直接战区但运输/保险成本上升',v:'间接影响',c:'bgr'},
+  ].map(x=>`<div class="rr"><div><div class="rn">${x.n}</div><div class="rd">${x.d}</div></div><span class="bdg ${x.c}" style="white-space:nowrap;flex-shrink:0">${x.v}</span></div>`).join('');
+  if(document.getElementById('pnl-chart').classList.contains('show'))rc();
+}
+function rc(){
+  const r=calc();
+  if(C1){C1.destroy();C1=null}if(C2){C2.destroy();C2=null}
+  C1=new Chart(document.getElementById('c1'),{
+    type:'bar',
+    data:{
+      labels:['海力士营收','三星营收','海力士毛利','三星毛利','海力士股价','三星股价'],
+      datasets:[
+        {label:'宏观基础',data:[r.hMacro,r.sMacro,r.hMacro*.6,r.sMacro*.45,r.hMacro*1.8,r.sMacro*1.4],backgroundColor:'rgba(55,138,221,0.65)',borderRadius:3},
+        {label:'HBM叠加',data:[r.hynixHBM*.5,r.samsungHBM*.3,r.hynixHBM*.3,r.samsungHBM*.2,r.hynixHBM,r.samsungHBM],backgroundColor:'rgba(226,75,74,0.65)',borderRadius:3},
+        {label:'净值',data:[r.hRev,r.sRev,r.hMgn,r.sMgn,r.hStk,r.sStk],backgroundColor:'rgba(99,153,34,0.65)',borderRadius:3},
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#888',font:{size:10}}},y:{grid:{color:'rgba(0,0,0,0.06)'},ticks:{color:'#888',callback:v=>(v>0?'+':'')+v.toFixed(0)+'%'}}}}
+  });
+  const mo=['爆发','1M','2M','3M','4M','5M','6M','7M','8M','9M','10M','11M','12M'];
+  function path(base,extra,vol){
+    return mo.map((_,k)=>{
+      if(k===0)return 100;
+      const t=100+base/12*k,s=k<=3?base*.6*(k/3):base*(1-Math.max(0,(k-6)/8));
+      return Math.max(20,+(t+s+extra/12*k+(Math.random()-.5)*vol).toFixed(1));
+    });
+  }
+  C2=new Chart(document.getElementById('c2'),{
+    type:'line',
+    data:{labels:mo,datasets:[
+      {label:'海力士',data:path(r.hStk,0,3),borderColor:'#378add',backgroundColor:'rgba(55,138,221,0.07)',fill:true,tension:.3,pointRadius:2},
+      {label:'三星',data:path(r.sStk,0,2),borderColor:'#639922',backgroundColor:'rgba(99,153,34,0.06)',fill:true,tension:.3,pointRadius:2},
+      {label:'海力士·HBM失效',data:path(r.hStk,-14,4),borderColor:'#e24b4a',borderDash:[4,3],fill:false,tension:.3,pointRadius:2},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#888',font:{size:10}}},y:{grid:{color:'rgba(0,0,0,0.06)'},ticks:{color:'#888'},suggestedMin:20,suggestedMax:115}}}
+  });
+}
+['si','sd','sh','hx','hc','ha'].forEach(id=>document.getElementById(id).addEventListener('input',update));
+update();
+</script>
+</body>
+</html>
